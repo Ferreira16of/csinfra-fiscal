@@ -469,8 +469,17 @@ function delTask(id){const ids=[id,...desc(id).map(d=>d.id)];
 function addTask(title,parent){
   if(!can('add')){deny('add');return}
   const par=parent&&parent!=='root'?byId(parent):null;
-  S.tasks.push(mkTask({pid:proj().id,parent:par?par.id:null,title}));
+  const nt=mkTask({pid:proj().id,parent:par?par.id:null,title});S.tasks.push(nt);
   if(par)par.open=true;
+  return nt;
+}
+/* atalhos @ # ? ! < também na linha "Nova atividade" e na subatividade */
+function applyQuick(n,v){
+  if(!n||!/(^|\s)[@#!?<]\S/.test(v))return;
+  const o=parseQuick(v);if(!o.explicit)return;
+  n.title=o.title;n.prio=o.prio;n.due=o.due;n.dueTime=o.dueTime;n.repeat=o.repeat;n.assignees=o.assignees;
+  n.tags=o.tags.map(x=>x.startsWith('new:')?createTag(x.slice(4)).id:x);
+  if(o.status&&o.status!=='todo')setStatus(n,o.status);
 }
 function move(id,dir){
   const t=byId(id),sib=S.tasks.filter(x=>x.pid===t.pid&&(x.parent||null)===(t.parent||null));
@@ -716,9 +725,9 @@ document.addEventListener('keydown',e=>{
   if(e.target.dataset&&e.target.dataset.addin&&!e.target.value.trim()&&e.target.dataset.after){e.preventDefault();adding=null;render();return}
   if(e.target.id==='m_comment'){if(!e.shiftKey){e.preventDefault();addComment()}return}
   const t=e.target,v=t.value&&t.value.trim();if(!v)return;
-  if(t.dataset.addin&&t.dataset.after){const n=addTaskAfter(v,t.dataset.after);if(n){cur=n.id;anchor=n.id;sel=new Set([n.id]);adding='after:'+n.id}render()}
-  else if(t.dataset.addin){addTask(v,t.dataset.addin);adding=t.dataset.addin;render()}
-  else if(t.id==='m_sub'){collect();addTask(v,editing);openTask(editing);render()}
+  if(t.dataset.addin&&t.dataset.after){const n=addTaskAfter(v,t.dataset.after);if(n){applyQuick(n,v);cur=n.id;anchor=n.id;sel=new Set([n.id]);adding='after:'+n.id}render()}
+  else if(t.dataset.addin){applyQuick(addTask(v,t.dataset.addin),v);adding=t.dataset.addin;render()}
+  else if(t.id==='m_sub'){collect();applyQuick(addTask(v,editing),v);openTask(editing);render()}
   else if(t.id==='m_newtag'){collect();const g=createTag(v);const k=byId(editing);if(g&&!k.tags.includes(g.id))k.tags.push(g.id);openTask(editing);render()}
   else if(t.id==='pop_new'&&pop){const k=byId(pop.id),g=createTag(v);if(g&&!k.tags.includes(g.id))k.tags.push(g.id);render();renderPop();const i=$('#pop_new');if(i)i.focus()}
   else if(t.id==='newMember'){S.members.push({id:uid(),name:v,email:'',color:COLORS[S.members.length%COLORS.length],status:'active'});save();openTeam();setTimeout(()=>$('#newMember')&&$('#newMember').focus(),0)}
@@ -1726,19 +1735,25 @@ function memberByHandle(q){
   const fn=S.members.filter(m=>nameParts(m)[0]===q);
   return fn.length===1?fn[0]:null;
 }
+const stHandle=x=>norm(x.n).replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+const tagHandle=g=>norm(g.name).replace(/[^a-z0-9._]+/g,'-').replace(/^-+|-+$/g,'');
 function parseQuick(raw){
-  let s=raw.trim(),n=norm(s);
-  const o={assignees:[],tags:[],prio:2,due:'',dueTime:'',repeat:null},left=[];
+  let s=raw.trim();
+  const o={assignees:[],tags:[],prio:2,due:'',dueTime:'',repeat:null,status:'',explicit:false},left=[];
+  /* <data: "<amanha", "<toda-semana", "<15/12", "<14h" viram texto normal para o leitor de datas */
+  s=s.replace(/(^|\s)<([^\s<]+)/g,(m,p,w)=>{o.explicit=true;return p+w.replace(/-/g,' ')});
+  let n=norm(s);
   const take=re=>{const m=re.exec(n);if(!m)return null;const orig=s.slice(m.index,m.index+m[0].length);s=s.slice(0,m.index)+' '+s.slice(m.index+m[0].length);n=n.slice(0,m.index)+' '+n.slice(m.index+m[0].length);return {m,orig}};
   let r;
-  while(r=take(/(^|\s)!(alta|urgente|p1)(?=\s|$)/))o.prio=3;
-  while(r=take(/(^|\s)!(media|p2)(?=\s|$)/))o.prio=2;
-  while(r=take(/(^|\s)!(baixa|p3)(?=\s|$)/))o.prio=1;
+  while(r=take(/(^|\s)!(alta|urgente|p1)(?=\s|$)/)){o.prio=3;o.explicit=true}
+  while(r=take(/(^|\s)!(media|p2)(?=\s|$)/)){o.prio=2;o.explicit=true}
+  while(r=take(/(^|\s)!(baixa|p3)(?=\s|$)/)){o.prio=1;o.explicit=true}
+  while(r=take(/(^|\s)\?([a-z0-9._-]+)(?=\s|$)/)){const st=ST.find(x=>stHandle(x)===r.m[2]||norm(x.n)===r.m[2]);if(st){o.status=st.id;o.explicit=true}else left.push(r.orig.trim())}
   while(r=take(/(^|\s)@([a-z0-9._-]+)(?=\s|$)/)){
     const mm=memberByHandle(r.m[2]);
-    if(mm){if(!o.assignees.includes(mm.id))o.assignees.push(mm.id)}else left.push(r.orig.trim());
+    if(mm){o.explicit=true;if(!o.assignees.includes(mm.id))o.assignees.push(mm.id)}else left.push(r.orig.trim());
   }
-  while(r=take(/(^|\s)#([a-z0-9._-]+)(?=\s|$)/)){const nm=r.orig.trim().slice(1),ex=S.tags.find(g=>norm(g.name)===norm(nm));o.tags.push(ex?ex.id:'new:'+nm)}
+  while(r=take(/(^|\s)#([a-z0-9._-]+)(?=\s|$)/)){const nm=r.orig.trim().slice(1),ex=S.tags.find(g=>tagHandle(g)===norm(nm)||norm(g.name)===norm(nm));o.explicit=true;o.tags.push(ex?ex.id:'new:'+nm)}
   const RP=[[/(^|\s)(todo dia|todos os dias|diariamente)(?=\s|$)/,'day'],[/(^|\s)dias uteis(?=\s|$)/,'weekdays'],[/(^|\s)(toda semana|todas as semanas|semanalmente)(?=\s|$)/,'week'],[/(^|\s)(todo mes|todos os meses|mensalmente)(?=\s|$)/,'month'],[/(^|\s)(todo ano|todos os anos|anualmente)(?=\s|$)/,'year']];
   for(const [re,f] of RP){if(take(re)){o.repeat={freq:f,every:1};break}}
   if(!o.repeat&&(r=take(/(^|\s)a cada (\d+) (dias?|semanas?|mes(?:es)?|anos?)(?=\s|$)/))){const u=r.m[3];o.repeat={freq:/^dia/.test(u)?'day':/^sem/.test(u)?'week':/^mes/.test(u)?'month':'year',every:+r.m[2]}}
@@ -1768,6 +1783,7 @@ function quickPreview(){
   if(o.assignees.length)b.push('👤 '+o.assignees.map(a=>mem(a).name).join(', '));
   o.tags.forEach(g=>b.push('# '+(g.startsWith('new:')?g.slice(4)+' (nova)':tagOf(g).name)));
   if(o.prio!==2)b.push('! '+PR[o.prio]);
+  if(o.status&&o.status!=='todo')b.push('● '+stOf(o.status).n);
   P.innerHTML=`<span>Será criada: <b style="color:var(--tx)">${esc(o.title)}</b></span>`+b.map(x=>`<span class="pv">${esc(x)}</span>`).join('');
 }
 function quickAdd(txt){
@@ -1783,6 +1799,7 @@ function quickAdd(txt){
   const tags=o.tags.map(x=>x.startsWith('new:')?createTag(x.slice(4)).id:x);
   const nt=mkTask({pid:P.id,parent,title:o.title,prio:o.prio,due:o.due,dueTime:o.dueTime,repeat:o.repeat,assignees:o.assignees,tags});
   S.tasks.push(nt);
+  if(o.status&&o.status!=='todo')setStatus(nt,o.status);
   if(S.view==='dash'||S.view==='smart')S.view='list';
   cur=nt.id;anchor=nt.id;sel=new Set([nt.id]);
   render();markSel(true);toast('✔ Atividade criada'+(o.due?' · 📅 '+fmtD(o.due)+(o.dueTime?' '+o.dueTime:''):''));
@@ -3548,39 +3565,61 @@ if(ROUTER_ON){
 {const _r3=render;render=function(){if(!S.cols||S._colsFor!==(S.me||'local')){colsLoad();S._colsFor=S.me||'local'}colsCSS();_r3.apply(this,arguments);try{markSel()}catch(e){}};}
 
 
-/* ===== autocomplete de @pessoa na barra de adição ===== */
+/* ===== atalhos ao digitar a atividade: @ pessoa · # etiqueta · ? status · ! prioridade · < data ===== */
 (function(){
   let box=null,items=[],act=0,inp=null,tokStart=-1;
   const hide=()=>{if(box){box.remove();box=null}items=[];inp=null};
+  const okInput=i=>!!i&&i.tagName==='INPUT'&&(i.id==='qa'||i.id==='m_sub'||i.dataset.addin!==undefined);
   function token(i){
-    const v=i.value,c=i.selectionStart,m=/(^|\s)@([^\s@]*)$/.exec(v.slice(0,c));
-    if(!m)return null;return{start:c-m[2].length-1,q:m[2],end:c};
+    const v=i.value,c=i.selectionStart,m=/(^|\s)([@#?!<])([^\s@#?!<]*)$/.exec(v.slice(0,c));
+    if(!m)return null;return{start:c-m[3].length-1,q:m[3],sym:m[2],end:c};
+  }
+  const starts=(q,s)=>{s=norm(s);return !q?1:s.startsWith(q)?0:s.split(/[\s._-]+/).some(w=>w.startsWith(q))?1:s.includes(q)?2:9};
+  const DATES=[['Hoje','hoje'],['Amanhã','amanha'],['Depois de amanhã','depois-de-amanha'],['Próxima semana','proxima-semana'],['Segunda','segunda'],['Terça','terca'],['Quarta','quarta'],['Quinta','quinta'],['Sexta','sexta'],['Todo dia','todo-dia'],['Dias úteis','dias-uteis'],['Toda semana','toda-semana'],['Todo mês','todo-mes']];
+  function build(t){
+    const q=norm(t.q);let out=[];
+    if(t.sym==='@'){
+      const sc=m=>{const e=norm(m.email||'');if(!q)return 1;if(nameParts(m).some(w=>w.startsWith(q))||e.startsWith(q))return 0;if(norm(m.name).includes(q)||e.includes(q))return 2;return 9};
+      out=S.members.filter(m=>sc(m)<9).sort((x,y)=>sc(x)-sc(y)||x.name.localeCompare(y.name)).slice(0,6).map(m=>({ic:esc(ini(m.name)),bg:m.color,l:m.name,s:m.email||'sem e-mail',k:'@'+handleOf(m),ins:'@'+handleOf(m)+' '}));
+    }else if(t.sym==='#'){
+      out=S.tags.map(g=>({g,s:starts(q,g.name)})).filter(x=>x.s<9).sort((x,y)=>x.s-y.s||x.g.name.localeCompare(y.g.name)).slice(0,6).map(({g})=>({ic:'#',bg:g.color,l:g.name,s:'Etiqueta',k:'#'+tagHandle(g),ins:'#'+tagHandle(g)+' '}));
+      if(q&&!S.tags.some(g=>tagHandle(g)===q||norm(g.name)===q))out.push({ic:'+',bg:'var(--ac)',l:'Criar etiqueta “'+t.q+'”',s:'Nova etiqueta',k:'#'+t.q,ins:'#'+t.q+' '});
+    }else if(t.sym==='?'){
+      out=ST.filter(s=>starts(q,s.n)<9).map(s=>({ic:'●',bg:s.c,l:s.n,s:'Status',k:'?'+stHandle(s),ins:'?'+stHandle(s)+' '}));
+    }else if(t.sym==='!'){
+      out=[[3,'alta','#ef4444'],[2,'media','#f59e0b'],[1,'baixa','#6b7280']].filter(p=>starts(q,PR[p[0]])<9||starts(q,p[1])<9).map(p=>({ic:'!',bg:p[2],l:PR[p[0]],s:'Prioridade',k:'!'+p[1],ins:'!'+p[1]+' '}));
+    }else if(t.sym==='<'){
+      out=DATES.filter(d=>starts(q,d[0])<9||starts(q,d[1])<9).slice(0,8).map(d=>{const o=parseQuick('x <'+d[1]);return{ic:'📅',bg:'var(--ac)',l:d[0],s:o.repeat?'Repete':(o.due?fmtD(o.due):''),k:'<'+d[1],ins:'<'+d[1]+' '}});
+      if(q&&/^[\d]/.test(t.q)){const o=parseQuick('x <'+t.q);if(o.due||o.dueTime)out.unshift({ic:'📅',bg:'var(--ac)',l:'Prazo '+(o.due?fmtD(o.due):'')+(o.dueTime?' às '+o.dueTime:''),s:'Data informada',k:'<'+t.q,ins:'<'+t.q+' '})}
+    }
+    return out;
   }
   function render(){
     if(!box){box=document.createElement('div');box.id='mpop';box.setAttribute('role','listbox');document.body.appendChild(box)}
     const r=inp.getBoundingClientRect();
     box.style.left=Math.max(8,Math.min(r.left,innerWidth-308))+'px';box.style.top=(r.bottom+6)+'px';box.style.width=Math.min(300,innerWidth-16)+'px';
-    box.innerHTML=items.length?items.map((m,i)=>`<div class="mi2 ${i===act?'on':''}" role="option" data-mi="${i}"><span class="av" style="background:${m.color}">${esc(ini(m.name))}</span><span class="mt"><b>${esc(m.name)}</b><small>${esc(m.email||'sem e-mail')}</small></span><kbd>@${esc(handleOf(m))}</kbd></div>`).join('')+'<div class="mf">↑ ↓ escolhe · Enter / Tab insere · Esc fecha</div>':'<div class="mf">Nenhuma pessoa com esse nome</div>';
+    box.innerHTML=items.map((m,i)=>`<div class="mi2 ${i===act?'on':''}" role="option" data-mi="${i}"><span class="av" style="background:${m.bg}">${m.ic}</span><span class="mt"><b>${esc(m.l)}</b><small>${esc(m.s)}</small></span><kbd>${esc(m.k)}</kbd></div>`).join('')+'<div class="mf">↑↓ escolhe · Enter/Tab insere · Esc fecha</div>';
+    const h=box.offsetHeight,top=r.bottom+6;
+    if(top+h>innerHeight-8)box.style.top=Math.max(8,(r.top>h+14?r.top-h-6:innerHeight-h-8))+'px';
+    const a=box.querySelector('.mi2.on');if(a)a.scrollIntoView({block:'nearest'});
   }
   function update(i){
     const t=token(i);if(!t){hide();return}
-    inp=i;tokStart=t.start;
-    const q=norm(t.q);
-    const sc=m=>{const n=norm(m.name),e=norm(m.email||'');if(!q)return 1;if(nameParts(m).some(w=>w.startsWith(q))||e.startsWith(q))return 0;if(n.includes(q)||e.includes(q))return 2;return 9};
-    items=S.members.filter(m=>sc(m)<9).sort((a,b)=>sc(a)-sc(b)||a.name.localeCompare(b.name)).slice(0,6);
-    act=0;render();
+    items=build(t);if(!items.length){hide();return}
+    inp=i;tokStart=t.start;act=Math.min(act,items.length-1);if(act<0)act=0;
+    render();
   }
   function pick(m){
     const i=inp,t=token(i);if(!t||!m)return;
-    const v=i.value,ins='@'+handleOf(m)+' ';
+    const v=i.value,ins=m.ins;
     i.value=v.slice(0,t.start)+ins+v.slice(t.end);
     const p=t.start+ins.length;i.setSelectionRange(p,p);
     hide();i.dispatchEvent(new Event('input',{bubbles:true}));i.focus();
   }
-  document.addEventListener('input',e=>{if(e.target.id==='qa')update(e.target)},true);
-  document.addEventListener('click',e=>{if(e.target.id==='qa')update(e.target);else if(!e.target.closest('#mpop'))hide()},true);
+  document.addEventListener('input',e=>{if(okInput(e.target)){act=0;update(e.target)}},true);
+  document.addEventListener('click',e=>{if(okInput(e.target))update(e.target);else if(!e.target.closest('#mpop'))hide()},true);
   document.addEventListener('mousedown',e=>{const el=e.target.closest&&e.target.closest('#mpop .mi2');if(el){e.preventDefault();e.stopPropagation();pick(items[+el.dataset.mi])}},true);
-  document.addEventListener('focusout',e=>{if(e.target.id==='qa')setTimeout(()=>{if(document.activeElement!==e.target)hide()},120)},true);
+  document.addEventListener('focusout',e=>{if(okInput(e.target))setTimeout(()=>{if(document.activeElement!==e.target)hide()},120)},true);
   document.addEventListener('keydown',e=>{
     if(!box||e.target!==inp)return;
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(!items.length)return;e.preventDefault();e.stopImmediatePropagation();act=(act+(e.key==='ArrowDown'?1:items.length-1))%items.length;render();return}
