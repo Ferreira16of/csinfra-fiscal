@@ -199,3 +199,6 @@ O ponto some quando você abre o painel da atividade. Não precisa republicar a 
 ## E10 — Histórico por atividade (painel lateral)
 No fim do painel da atividade aparece o **Histórico**: quem criou, quem alterou, data e hora, e o que mudou (nome, status, prazo, prioridade, responsáveis, etiquetas etc.).
 Ele usa o `audit_log` e a função `task_history`. Para bancos já existentes, rode o bloco "Histórico por atividade" no fim do `supabase_setup.sql` (já aplicado no projeto controle-tarefas). Alterações feitas antes dessa atualização não aparecem.
+
+## E11 — Excluir projeto (perfil Normal)
+O perfil **Normal** pode excluir o projeto que ele mesmo criou; só o **Administrador** exclui projetos criados por outras pessoas. A regra está no banco (política `projects_delete` no fim do `supabase_setup.sql`, já aplicada no projeto controle-tarefas) e também na tela.

@@ -746,6 +746,7 @@ $('#pname').ondblclick=e=>{e.stopPropagation();if(!['smart','settings'].includes
 $('#bPal').onclick=()=>openPalette();
 $('#pedit').onclick=()=>renameProj();
 $('#delProj').onclick=()=>{
+  if(!canDelProj(proj())){deny('delProject');return}
   if(S.projects.length<2){ask('Mantenha ao menos um projeto.','',()=>{},{confirm:1,noCancel:1});return}
   ask('Excluir o projeto "'+proj().name+'" e todas as suas atividades?','',()=>{const id=proj().id;S.tasks=S.tasks.filter(t=>t.pid!==id);S.projects=S.projects.filter(p=>p.id!==id);S.cur=S.projects[0].id;render()},{confirm:1,ok:'Excluir'})};
 $('#bExp').onclick=()=>ask('Exportar JSON — copie (Ctrl+C) e salve em um arquivo .json',JSON.stringify(S,null,1),()=>{},{text:1,ro:1,ok:'Fechar',noCancel:1});
@@ -2075,7 +2076,7 @@ function openNewProject(){
   $('#ov').classList.add('on');$('#np_name').focus();
 }
 /* projeto novo nasce RESTRITO: só administradores (veem tudo) e quem criou; as demais pessoas entram quando você incluir */
-const newProjectObj=o=>({...o,restricted:true,access:(typeof role==='function'&&role()!=='admin'&&S.me)?[S.me]:[]});
+const newProjectObj=o=>({by:(typeof myUid==='function'?myUid():''),...o,restricted:true,access:(typeof role==='function'&&role()!=='admin'&&S.me)?[S.me]:[]});
 function createFromTemplate(name,id){
   const tpl=TPL.find(x=>x.id===id)||TPL[0],p=newProjectObj({id:uid(),name:name||tpl.n});S.projects.push(p);
   tpl.s.forEach(([sec,items])=>{
@@ -2632,9 +2633,11 @@ const onlyAdm=()=>{if(isAdm())return true;toast('Só administradores bloqueiam, 
 const guardM=m=>{if(canManage(m))return true;toast(role()==='admin'?'Sem permissão.':'Só administradores gerenciam administradores (e você não pode alterar a si mesmo).');return false};
 const role=()=>roleOfM(mem(S.me));
 const noProj=()=>{try{return CLOUD&&proj().virtual&&!PERM[role()].project}catch(e){return false}};
-const can=p=>!!PERM[role()][p]&&!(p==='add'&&noProj());
+/* excluir projeto: administrador exclui qualquer um; perfil Normal só o que ele mesmo criou */
+function canDelProj(P){P=P||proj();if(!P||P.virtual)return false;const r=role();return r==='admin'||(r==='normal'&&!!P.by&&P.by===myUid())}
+const can=p=>p==='delProject'?canDelProj():!!PERM[role()][p]&&!(p==='add'&&noProj());
 const canEdit=t=>{if(!t)return false;const P=PERM[role()];if(P.editAll)return true;if(P.own)return t.assignees.includes(S.me)||t.by===S.me;return false};
-const DENY={add:'não pode criar atividades.',edit:'só pode editar atividades atribuídas a você ou criadas por você.',del:'não pode excluir.',tags:'não pode gerenciar etiquetas.',rules:'não pode gerenciar automações.',project:'não pode gerenciar o projeto.',delProject:'só administradores excluem projetos.',members:'só administradores gerenciam membros e configurações.',import:'não pode importar atividades.'};
+const DENY={add:'não pode criar atividades.',edit:'só pode editar atividades atribuídas a você ou criadas por você.',del:'não pode excluir.',tags:'não pode gerenciar etiquetas.',rules:'não pode gerenciar automações.',project:'não pode gerenciar o projeto.',delProject:'só exclui projetos criados por você (administradores excluem qualquer um).',members:'só administradores gerenciam membros e configurações.',import:'não pode importar atividades.'};
 function deny(k){if(k==='add'&&noProj()){toast('Ainda não há projetos. Peça a um administrador para criar o primeiro.');return}toast('🔒 Perfil '+ROLES[role()].n+': '+(DENY[k]||'ação não permitida.'))}
 const ADDA=['add','addroot','addsub','sublist','paste'],EDITA=['edit','done','self','indent','outdent','mup','mdown','mtop','mbottom','section','milestone','star','cut'];
 function actAllowed(name,tg,first){
@@ -2650,7 +2653,7 @@ function applyRoleUI(){
   set('#bTags',can('tags'),'Seu perfil não gerencia etiquetas');
   set('#bRules',can('rules'),'Seu perfil não gerencia automações');
   set('#addProj',can('project'),'Seu perfil não cria projetos');
-  set('#delProj',can('delProject'),'Somente administradores excluem projetos');
+  set('#delProj',can('delProject'),'Administradores excluem qualquer projeto; o perfil Normal só exclui os que ele mesmo criou');
   set('#bXlsIn',can('import'),'Seu perfil não importa atividades');
   set('#qaGo',can('add'),'Seu perfil não cria atividades');
   set('#newTask',can('add'),'Seu perfil não cria atividades');
@@ -2749,7 +2752,7 @@ function inviteDialog(m){
    `Olá${m.name&&m.name!==m.email?', '+m.name:''}!\n\nVocê foi convidado(a) para colaborar no projeto "${proj().name}" no Controle de Atividades.\n\nSeu perfil: ${ROLES[roleOfM(m)].n} — ${ROLES[roleOfM(m)].d}${link}`,()=>{closeModal();openSettings('membros')});
 }
 const SETTABS=[['geral','Geral'],['membros','Membros'],['equipes','Equipes externas'],['links','Links compartilhados'],['props','Propriedades'],['opcoes','Opções']];
-const PERMROWS=[['Ver atividades, projetos e painéis',()=>1],['Comentar',r=>PERM[r].comment],['Criar atividades',r=>PERM[r].add],['Editar atividades atribuídas a si ou criadas por si',r=>PERM[r].own||PERM[r].editAll],['Editar qualquer atividade',r=>PERM[r].editAll],['Excluir atividades',r=>PERM[r].del],['Etiquetas, automações, modelos e importação Excel',r=>PERM[r].tags&&PERM[r].import],['Gerenciar membros: convidar, bloquear, remover e escolher projetos (administradores só o administrador gerencia)',r=>PERM[r].members],['Criar administradores',r=>r==='admin'],['Excluir projeto',r=>PERM[r].delProject]];
+const PERMROWS=[['Ver atividades, projetos e painéis',()=>1],['Comentar',r=>PERM[r].comment],['Criar atividades',r=>PERM[r].add],['Editar atividades atribuídas a si ou criadas por si',r=>PERM[r].own||PERM[r].editAll],['Editar qualquer atividade',r=>PERM[r].editAll],['Excluir atividades',r=>PERM[r].del],['Etiquetas, automações, modelos e importação Excel',r=>PERM[r].tags&&PERM[r].import],['Gerenciar membros: convidar, bloquear, remover e escolher projetos (administradores só o administrador gerencia)',r=>PERM[r].members],['Criar administradores',r=>r==='admin'],['Excluir projetos criados por si',r=>r==='admin'||r==='normal'],['Excluir projetos criados por outras pessoas',r=>PERM[r].delProject]];
 function memberCard(m,adm){
   if(CLOUD)return memberCardCloud(m,adm);
   const r=roleOfM(m),you=S.me===m.id;
@@ -3186,7 +3189,7 @@ function applyRows(R){
   S.teams=R.teams.map(r=>({id:r.id,name:r.name,role:r.role}));
   S.tags=R.tags.map(r=>({id:r.id,name:r.name,color:r.color}));
   const PA=new Map();(R.pacc||[]).forEach(r=>{if(!PA.has(r.project_id))PA.set(r.project_id,[]);PA.get(r.project_id).push(r.member_id)});
-  S.projects=R.projects.map(r=>({id:r.id,name:r.name,desc:r.description||'',color:r.color||'',start:r.start_date||'',end:r.end_date||'',_pos:+r.position,restricted:!!r.restricted,access:(PA.get(r.id)||[]).sort()}));
+  S.projects=R.projects.map(r=>({by:r.created_by||'',id:r.id,name:r.name,desc:r.description||'',color:r.color||'',start:r.start_date||'',end:r.end_date||'',_pos:+r.position,restricted:!!r.restricted,access:(PA.get(r.id)||[]).sort()}));
   const by=(rows,k,v)=>{const m=new Map();rows.forEach(r=>{if(!m.has(r[k]))m.set(r[k],[]);m.get(r[k]).push(v?r[v]:r)});return m};
   const A=by(R.asg,'task_id','member_id'),TG=by(R.ttag,'task_id','tag_id'),D=by(R.dep,'task_id','depends_on_id'),C=by(R.cmt,'task_id');
   const stars=new Set(R.stars.map(r=>r.task_id));

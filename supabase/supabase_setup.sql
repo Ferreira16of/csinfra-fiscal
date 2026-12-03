@@ -648,3 +648,8 @@ begin
 end $$;
 revoke all on function public.task_history(text) from public, anon;
 grant execute on function public.task_history(text) to authenticated;
+
+-- Perfil Normal pode excluir o projeto que ele mesmo criou (administrador exclui qualquer um)
+drop policy if exists projects_delete on public.projects;
+create policy projects_delete on public.projects for delete to authenticated
+  using (public.my_role() = 'admin' or (public.my_role() = 'normal' and created_by = auth.uid() and public.can_see_project(id)));
