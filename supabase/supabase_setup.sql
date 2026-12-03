@@ -653,3 +653,13 @@ grant execute on function public.task_history(text) to authenticated;
 drop policy if exists projects_delete on public.projects;
 create policy projects_delete on public.projects for delete to authenticated
   using (public.my_role() = 'admin' or (public.my_role() = 'normal' and created_by = auth.uid() and public.can_see_project(id)));
+
+-- O administrador pode bloquear a exclusão de projetos pelo perfil Normal (Configurações > Geral > Acesso)
+create or replace function public.normal_may_delete_projects() returns boolean
+language sql stable security definer set search_path = public as $$
+  select not coalesce((select (rules->>'lockDelProj')::boolean from public.workspace where id = 1), false)
+$$;
+drop policy if exists projects_delete on public.projects;
+create policy projects_delete on public.projects for delete to authenticated
+  using (public.my_role() = 'admin'
+         or (public.my_role() = 'normal' and public.normal_may_delete_projects() and created_by = auth.uid() and public.can_see_project(id)));

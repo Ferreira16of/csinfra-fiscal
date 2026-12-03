@@ -201,4 +201,5 @@ No fim do painel da atividade aparece o **Histórico**: quem criou, quem alterou
 Ele usa o `audit_log` e a função `task_history`. Para bancos já existentes, rode o bloco "Histórico por atividade" no fim do `supabase_setup.sql` (já aplicado no projeto controle-tarefas). Alterações feitas antes dessa atualização não aparecem.
 
 ## E11 — Excluir projeto (perfil Normal)
+O administrador pode bloquear isso em **Configurações → Geral → Acesso → "Perfil Normal pode excluir os projetos que criou"**.
 O perfil **Normal** pode excluir o projeto que ele mesmo criou; só o **Administrador** exclui projetos criados por outras pessoas. A regra está no banco (política `projects_delete` no fim do `supabase_setup.sql`, já aplicada no projeto controle-tarefas) e também na tela.

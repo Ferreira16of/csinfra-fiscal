@@ -2634,10 +2634,10 @@ const guardM=m=>{if(canManage(m))return true;toast(role()==='admin'?'Sem permiss
 const role=()=>roleOfM(mem(S.me));
 const noProj=()=>{try{return CLOUD&&proj().virtual&&!PERM[role()].project}catch(e){return false}};
 /* excluir projeto: administrador exclui qualquer um; perfil Normal só o que ele mesmo criou */
-function canDelProj(P){P=P||proj();if(!P||P.virtual)return false;const r=role();return r==='admin'||(r==='normal'&&!!P.by&&P.by===myUid())}
+function canDelProj(P){P=P||proj();if(!P||P.virtual)return false;const r=role();return r==='admin'||(r==='normal'&&!(S.rules&&S.rules.lockDelProj)&&!!P.by&&P.by===myUid())}
 const can=p=>p==='delProject'?canDelProj():!!PERM[role()][p]&&!(p==='add'&&noProj());
 const canEdit=t=>{if(!t)return false;const P=PERM[role()];if(P.editAll)return true;if(P.own)return t.assignees.includes(S.me)||t.by===S.me;return false};
-const DENY={add:'não pode criar atividades.',edit:'só pode editar atividades atribuídas a você ou criadas por você.',del:'não pode excluir.',tags:'não pode gerenciar etiquetas.',rules:'não pode gerenciar automações.',project:'não pode gerenciar o projeto.',delProject:'só exclui projetos criados por você (administradores excluem qualquer um).',members:'só administradores gerenciam membros e configurações.',import:'não pode importar atividades.'};
+const DENY={add:'não pode criar atividades.',edit:'só pode editar atividades atribuídas a você ou criadas por você.',del:'não pode excluir.',tags:'não pode gerenciar etiquetas.',rules:'não pode gerenciar automações.',project:'não pode gerenciar o projeto.',delProject:'só exclui projetos criados por você, e o administrador pode bloquear isso (administradores excluem qualquer um).',members:'só administradores gerenciam membros e configurações.',import:'não pode importar atividades.'};
 function deny(k){if(k==='add'&&noProj()){toast('Ainda não há projetos. Peça a um administrador para criar o primeiro.');return}toast('🔒 Perfil '+ROLES[role()].n+': '+(DENY[k]||'ação não permitida.'))}
 const ADDA=['add','addroot','addsub','sublist','paste'],EDITA=['edit','done','self','indent','outdent','mup','mdown','mtop','mbottom','section','milestone','star','cut'];
 function actAllowed(name,tg,first){
@@ -2752,7 +2752,7 @@ function inviteDialog(m){
    `Olá${m.name&&m.name!==m.email?', '+m.name:''}!\n\nVocê foi convidado(a) para colaborar no projeto "${proj().name}" no Controle de Atividades.\n\nSeu perfil: ${ROLES[roleOfM(m)].n} — ${ROLES[roleOfM(m)].d}${link}`,()=>{closeModal();openSettings('membros')});
 }
 const SETTABS=[['geral','Geral'],['membros','Membros'],['equipes','Equipes externas'],['links','Links compartilhados'],['props','Propriedades'],['opcoes','Opções']];
-const PERMROWS=[['Ver atividades, projetos e painéis',()=>1],['Comentar',r=>PERM[r].comment],['Criar atividades',r=>PERM[r].add],['Editar atividades atribuídas a si ou criadas por si',r=>PERM[r].own||PERM[r].editAll],['Editar qualquer atividade',r=>PERM[r].editAll],['Excluir atividades',r=>PERM[r].del],['Etiquetas, automações, modelos e importação Excel',r=>PERM[r].tags&&PERM[r].import],['Gerenciar membros: convidar, bloquear, remover e escolher projetos (administradores só o administrador gerencia)',r=>PERM[r].members],['Criar administradores',r=>r==='admin'],['Excluir projetos criados por si',r=>r==='admin'||r==='normal'],['Excluir projetos criados por outras pessoas',r=>PERM[r].delProject]];
+const PERMROWS=[['Ver atividades, projetos e painéis',()=>1],['Comentar',r=>PERM[r].comment],['Criar atividades',r=>PERM[r].add],['Editar atividades atribuídas a si ou criadas por si',r=>PERM[r].own||PERM[r].editAll],['Editar qualquer atividade',r=>PERM[r].editAll],['Excluir atividades',r=>PERM[r].del],['Etiquetas, automações, modelos e importação Excel',r=>PERM[r].tags&&PERM[r].import],['Gerenciar membros: convidar, bloquear, remover e escolher projetos (administradores só o administrador gerencia)',r=>PERM[r].members],['Criar administradores',r=>r==='admin'],['Excluir projetos criados por si (o administrador pode bloquear para o perfil Normal)',r=>r==='admin'||(r==='normal'&&!(S.rules&&S.rules.lockDelProj))],['Excluir projetos criados por outras pessoas',r=>PERM[r].delProject]];
 function memberCard(m,adm){
   if(CLOUD)return memberCardCloud(m,adm);
   const r=roleOfM(m),you=S.me===m.id;
@@ -2813,6 +2813,7 @@ function settings(){
     b=ro+card('Organização','',row('Nome da organização','Aparece no topo do menu',`<input data-gorg="1" value="${esc(S.org||'CS Infra')}" ${adm?'':'disabled'}>`))+
       card('Sua conta','',CLOUD?`<div class="frow"><div class="fl"><label>Conectado como</label><span>Perfil <b>${ROLES[role()].n}</b></span></div><div class="fc"><b>${esc((sess&&sess.user&&sess.user.email)||(cloud.me&&cloud.me.email)||'')}</b></div></div><div class="frow"><div class="fl"><label>Segurança</label></div><div class="fc btns"><button data-cloud="pw">Alterar senha</button><button data-cloud="out">Sair da conta</button></div></div>`:
         row('Usuário atual','Entrar como outra pessoa',`<select data-gme="1"><option value="">— ninguém definido (administrador) —</option>${S.members.map(x=>`<option value="${x.id}" ${S.me===x.id?'selected':''}>${esc(x.name)} — ${ROLES[roleOfM(x)].n}</option>`).join('')}</select>`))+
+      (isAdm()?card('Permissões de projetos','Somente administradores veem e alteram',row('Perfil Normal pode excluir os projetos que criou','Se bloqueado, só administradores excluem projetos',`<select data-gdelproj="1" ${isAdm()?'':'disabled'}><option value="ok" ${(S.rules&&S.rules.lockDelProj)?'':'selected'}>Permitido</option><option value="lock" ${(S.rules&&S.rules.lockDelProj)?'selected':''}>Bloqueado</option></select>`)):'')+
       card('Idioma e fuso','',row('Região','',`Português (Brasil) · ${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}`));
   }
   $('#view').innerHTML=`<div class="setpg">${back}<header class="sph"><h1>Configurações</h1><p>Perfis, equipe, aparência e dados do sistema.</p></header><div class="setwrap">${nav}<div class="setmain">${b}</div></div></div>`;
@@ -3005,6 +3006,7 @@ document.addEventListener('change',e=>{
   const tg=e.target,c=tg.dataset||{};
   if(c.gme!==undefined){S.me=tg.value;render();return}
   if(c.gtheme!==undefined){S.theme=tg.value;render();return}
+  if(c.gdelproj!==undefined){if(!isAdm()){deny('members');return}S.rules=S.rules||{};S.rules.lockDelProj=tg.value==='lock';save();render();toast(S.rules.lockDelProj?'🔒 Perfil Normal não exclui mais projetos':'✔ Perfil Normal pode excluir os projetos que criou');return}
   if(c.grole!==undefined){if(!can('members')){deny('members');return}S.defaultRole=tg.value;save();toast('Perfil padrão atualizado');return}
   if(c.teamrole){if(!can('members')){deny('members');return}const t=S.teams.find(x=>x.id===c.teamrole);t.role=tg.value;S.members.forEach(m=>{if(m.team===t.id)m.role=tg.value});render();return}
   if(c.pprop){if(!can('project')){deny('project');return}const k=c.pprop,v=tg.value;if(k==='name'&&!v.trim())return;proj()[k]=k==='name'?v.trim():v;render();return}
