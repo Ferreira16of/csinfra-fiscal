@@ -1546,3 +1546,12 @@ body:has(#ov.on #modal[data-kind=task]) :is(.col-dn,.col-at){display:none!import
 :root:not([data-grad="1"]) .row:is(.root,.sub)>:is(.grip,.gut){box-shadow:none!important}
 :root:not([data-grad="1"]) .row.root>.main .tt,:root:not([data-grad="1"]) .row.sub.par>.main .tt{font-weight:600;letter-spacing:0}
 :root:not([data-grad="1"]) .row.sub>.main .tt{opacity:1}
+/* v34 – cabeçalho das colunas mais nítido, alinhado e com espaçamento uniforme */
+:root .row.hdr{min-height:38px;height:38px;background:color-mix(in srgb,var(--tx) 5%,var(--hdr));border-bottom:1px solid color-mix(in srgb,var(--tx) 20%,var(--bd));align-items:stretch}
+:root .row.hdr>.main{display:flex;align-items:center;border-right:1px solid color-mix(in srgb,var(--tx) 14%,var(--bd))}
+:root .row.hdr .hc{display:flex;align-items:center;height:100%;padding:0 7px!important;font-size:11px;font-weight:700;letter-spacing:.35px;text-transform:uppercase;color:color-mix(in srgb,var(--tx) 78%,var(--bg2));line-height:1;border-left:1px solid color-mix(in srgb,var(--tx) 14%,var(--bd));cursor:grab}
+:root .row.hdr>.main>.hc{border-left:0;padding-left:24px!important;cursor:default}
+:root .row.hdr>.main>.hc>span{font-size:11px;font-weight:500;letter-spacing:0;margin-left:6px;color:var(--mu)}
+:root .row.hdr .hc:hover{color:var(--tx);background:var(--hov2)}
+:root .row.hdr .rt{align-items:stretch}
+:root .row.hdr>.main>.rz::after{top:6px;bottom:6px}
