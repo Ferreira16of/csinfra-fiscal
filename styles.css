@@ -1524,24 +1524,6 @@ body:has(#ov.on #modal[data-kind=task]) :is(.col-dn,.col-at){display:none!import
 .row:is(:hover,.cur,.sel) .rt>.cell.col-t .tg2{background:color-mix(in srgb,var(--c) 18%,var(--bg2))!important;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .row:is(:hover,.cur,.sel) .rt>.cell.col-t .ac:not(.tg2){position:relative}
 
-/* v30 – hierarquia por nível (todos os temas): escada de luminosidade + toque de acento + barra + tipografia */
-.row{--lvc:var(--ac);--lvbase:var(--row2);--lvk:1}
-:root:is([data-theme=dark],[data-theme=violeta],[data-theme=cinzaesc],[data-theme=cinzaw]) .row{--lvk:1.55}
-[data-theme=cs] .row{--lvc:var(--cs-orange)}
-.row.root{--lvp:13%;--lva:9%;--lvb:4px;--lvo:100%}
-.row.sub[data-d="1"]{--lvp:8%;--lva:6%;--lvb:4px;--lvo:75%}
-.row.sub[data-d="2"]{--lvp:4.5%;--lva:3.5%;--lvb:3px;--lvo:52%}
-.row.sub[data-d="3"]{--lvp:2.2%;--lva:1.5%;--lvb:3px;--lvo:34%}
-.row.sub:is([data-d="4"],[data-d="5"],[data-d="6"],[data-d="7"],[data-d="8"],[data-d="9"]){--lvp:0%;--lva:0%;--lvb:2px;--lvo:20%}
-.row:is(.root,.sub):not(.cur):not(.sel):not(:hover){--lv:color-mix(in srgb,var(--lvc) var(--lva),color-mix(in srgb,var(--tx) calc(var(--lvp)*var(--lvk)),var(--lvbase)));background:var(--lv)}
-@media(min-width:701px){.row:is(.root,.sub):not(.cur):not(.sel):not(:hover){--stk:var(--lv)}}
-.row.sub>:is(.grip,.gut){box-shadow:inset var(--lvb) 0 0 color-mix(in srgb,var(--lvc) var(--lvo),transparent)}
-.row.root{border-top:1px solid color-mix(in srgb,var(--tx) 12%,transparent)}
-.row.root>.main .tt{font-weight:750;letter-spacing:.01em}
-.row.sub.par>.main .tt{font-weight:600}
-.row.sub:not(.par)>.main .tt{font-weight:450}
-.row.sub[data-d="3"]>.main .tt,.row.sub:is([data-d="4"],[data-d="5"],[data-d="6"],[data-d="7"],[data-d="8"],[data-d="9"])>.main .tt{opacity:.88}
-
 /* v31 – tema "Cinza escuro W": grafite em camadas, fonte do sistema, linhas verticais, linhas compactas */
 :root[data-theme=cinzaw]{--bg:#161617;--bg2:#212123;--row:#242426;--row2:#212123;--bd:#2f2f32;--tx:#e6e6e8;--mu:#8f8f95;--ac:#3b9cff;--ac2:#12324f;--acx:#06192b;--red:#ff5e78;--amb:#f2b46b;--ok:#2fd37a;--hov:#ffffff0a;--hov2:#ffffff14;--hdr:#1c1c1e;--inp:#18181a;--sel:#3b9cff22;--sh:0 1px 2px rgba(0,0,0,.5);--sh2:0 24px 60px -12px rgba(0,0,0,.75);--side:#161617;--ring:0 0 0 3px #3b9cff33;
   --sans:-apple-system,"SF Pro Text",BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--serif:var(--sans)}
