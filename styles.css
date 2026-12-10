@@ -1555,3 +1555,11 @@ body:has(#ov.on #modal[data-kind=task]) :is(.col-dn,.col-at){display:none!import
 :root .row.hdr .hc:hover{color:var(--tx);background:var(--hov2)}
 :root .row.hdr .rt{align-items:stretch}
 :root .row.hdr>.main>.rz::after{top:6px;bottom:6px}
+
+/* v35 – cabeçalho com letra maior que a das tarefas, sem maiúsculas forçadas, e alinhado às colunas */
+:root .row.hdr .hc{font-size:14px;font-weight:650;letter-spacing:0;text-transform:none;padding:0 8px!important;color:color-mix(in srgb,var(--tx) 85%,var(--bg2))}
+:root .row.hdr>.main>.hc{font-size:14.5px}
+:root .row.hdr>.main>.hc>span{font-size:12px}
+:root .row.hdr .hc.col-a,:root .row.hdr .hc.col-s{justify-content:center;text-align:center}
+/* v36 – cabeçalho: a coluna Atividade volta a ser "sticky" (estava relative + left:42px, o que deslocava o cabeçalho 42px) */
+@media(min-width:701px){:root .row.hdr>.main{position:sticky}}

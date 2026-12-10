@@ -1567,7 +1567,7 @@ function render(){
 
 /* ----- lista em árvore (com modo plano para as visões inteligentes) ----- */
 /* ===== colunas da tabela: ordem e visibilidade (preferência só deste usuário/navegador) ===== */
-const COLDEFS=[['a','Resp.',60],['t','Etiquetas',190],['s','Status',96],['i','Início',84],['ih','Hora',46],['d','Esperada',84],['dh','Hora esp.',66],['dn','Concluída em',124],['at','Atraso',92],['u','Dur.',60],['ds','Descrição',240],['id','ID',62]];
+const COLDEFS=[['a','Resp.',96],['t','Etiquetas',190],['s','Status',104],['i','Início',92],['ih','Hora',60],['d','Esperada',100],['dh','Hora esp.',92],['dn','Concluída em',130],['at','Atraso',92],['u','Dur.',64],['ds','Descrição',240],['id','ID',62]];
 const COLNAME={a:'Responsável',t:'Etiquetas',s:'Status',i:'Início (data)',ih:'Início (hora)',d:'Data esperada (prazo)',dh:'Hora esperada',dn:'Concluída em (data e hora)',at:'Atraso (esperada × conclusão)',u:'Duração',ds:'Descrição',id:'ID'};
 const COLDEF_HIDE=['ds'];
 function colsKey(){return 'cs-cols-'+(S.me||'local')}
@@ -1581,12 +1581,12 @@ function colsLoad(){
   S.cols={order,hide,w};
 }
 const TTMIN=160,TTMAX=1000;
-const colW=k=>{const c=COLDEFS.find(x=>x[0]===k);return (S.cols&&S.cols.w&&S.cols.w[k])||(c?c[2]:80)};
+const colW=k=>{const c=COLDEFS.find(x=>x[0]===k);const v=(S.cols&&S.cols.w&&S.cols.w[k])||(c?c[2]:80);return Math.max(v,k==='a'?80:44)};
 function colsSave(){try{localStorage.setItem(colsKey(),JSON.stringify(S.cols))}catch(e){}colsCSS()}
 function colsCSS(){
   if(!S.cols)colsLoad();
   let st=document.getElementById('colcss');if(!st){st=document.createElement('style');st.id='colcss';document.head.appendChild(st)}
-  st.textContent=S.cols.order.map((k,i)=>`.col-${k}{order:${i+1}}`).join('')+S.cols.hide.map(k=>`.hc.col-${k},.rt>.cell.col-${k}{display:none!important}`).join('')+COLDEFS.map(c=>`.col-${c[0]}{width:${colW(c[0])}px}`).join('')+(S.cols.w&&S.cols.w.tt?`@media(min-width:701px){.row>.main{flex:0 0 ${S.cols.w.tt}px!important;min-width:0}.outline{width:calc(var(--colsw) + ${S.cols.w.tt}px + 60px)!important}}`:'')+`:root{--colsw:${COLDEFS.filter(c=>!S.cols.hide.includes(c[0])).reduce((n,c)=>n+colW(c[0]),0)}px}`;
+  st.textContent=S.cols.order.map((k,i)=>`.col-${k}{order:${i+1}}`).join('')+S.cols.hide.map(k=>`.hc.col-${k},.rt>.cell.col-${k}{display:none!important}`).join('')+COLDEFS.map(c=>`.col-${c[0]}{width:${colW(c[0])}px}:root .row .rt>.col-${c[0]}{width:${colW(c[0])}px;flex:none}`).join('')+(S.cols.w&&S.cols.w.tt?`@media(min-width:701px){.row>.main{flex:0 0 ${S.cols.w.tt}px!important;min-width:0}.outline{width:calc(var(--colsw) + ${S.cols.w.tt}px + 60px)!important}}`:'')+`:root{--colsw:${COLDEFS.filter(c=>!S.cols.hide.includes(c[0])).reduce((n,c)=>n+colW(c[0]),0)}px}`;
 }
 function colMove(k,d){const o=S.cols.order,i=o.indexOf(k),j=i+d;if(i<0||j<0||j>=o.length)return;o.splice(i,1);o.splice(j,0,k);colsSave()}
 function colMenu(anchor){
