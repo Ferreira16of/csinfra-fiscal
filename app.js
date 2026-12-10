@@ -619,8 +619,30 @@ function userMenu(){
     {l:'Alterar senha',ic:'lock',f:()=>changePwDialog()},{l:'Sair da conta',ic:'x',f:()=>cloudLogout()}
   ],{side:'right'});
 }
+const FONTS=[['','Padrão do tema',''],
+['inter','Inter','"Inter","Segoe UI",system-ui,sans-serif'],
+['sistema','Fonte do sistema (igual ao Wrike)','-apple-system,"SF Pro Text",BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif'],
+['segoe','Segoe UI','"Segoe UI",Tahoma,sans-serif'],
+['arial','Arial','Arial,Helvetica,sans-serif'],
+['calibri','Calibri','Calibri,Carlito,"Segoe UI",sans-serif'],
+['verdana','Verdana','Verdana,Geneva,sans-serif'],
+['tahoma','Tahoma','Tahoma,Geneva,sans-serif'],
+['trebuchet','Trebuchet MS','"Trebuchet MS",Helvetica,sans-serif'],
+['georgia','Georgia (serifada)','Georgia,"Times New Roman",serif'],
+['roboto','Roboto','"Roboto","Segoe UI",sans-serif','Roboto:wght@400;500;700'],
+['opensans','Open Sans','"Open Sans","Segoe UI",sans-serif','Open+Sans:wght@400;500;600;700'],
+['lato','Lato','"Lato","Segoe UI",sans-serif','Lato:wght@400;700'],
+['poppins','Poppins','"Poppins","Segoe UI",sans-serif','Poppins:wght@400;500;600'],
+['nunito','Nunito','"Nunito","Segoe UI",sans-serif','Nunito:wght@400;600;700'],
+['sourcesans','Source Sans 3','"Source Sans 3","Segoe UI",sans-serif','Source+Sans+3:wght@400;600;700']];
+const loadFont=f=>{if(!f||!f[3]||document.getElementById('gf_'+f[0]))return;const l=document.createElement('link');l.id='gf_'+f[0];l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f[3]+'&display=swap';document.head.appendChild(l)};
+function applyLook(){const r=document.documentElement,f=FONTS.find(x=>x[0]===S.font);
+  r.dataset.grad=S.grad?'1':'0';
+  if(f&&f[0]){loadFont(f);r.style.setProperty('--sans',f[2]);r.style.setProperty('--serif',f[2])}else{r.style.removeProperty('--sans');r.style.removeProperty('--serif')}}
+const setGrad=v=>{S.grad=!!v;save();render();toast(S.grad?'Degradê por nível: ligado':'Degradê por nível: desligado')};
+const setFont=k=>{S.font=k;save();render()};
 const setTheme=k=>{S.theme=k;save();render()};
-const themeItems=()=>THEMES.map(([k,n,d,c])=>({l:n,sw:c[2],on:S.theme===k,f:()=>setTheme(k)}));
+const themeItems=()=>[...THEMES.map(([k,n,d,c])=>({l:n,sw:c[2],on:S.theme===k,f:()=>setTheme(k)})),{l:(S.grad?'✓ ':'')+'Degradê por nível',on:!!S.grad,f:()=>setGrad(!S.grad)}];
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
@@ -1294,7 +1316,7 @@ const plus=(s,n)=>{const d=dparse(s);d.setDate(d.getDate()+n);return ymd(d)};
 const num=v=>parseFloat(String(v).replace(',','.'))||0;
 const fmtDur=ms=>{const m=Math.floor(ms/60000);return Math.floor(m/60)+'h'+pad(m%60)};
 function defaults(d){
-  d.hideDone=!!d.hideDone;d.rules=d.rules||{};d.qf=d.qf||'all';d.theme=d.theme||'light';d.calMonth=d.calMonth||today().slice(0,7);d.gz=d.gz||'week';
+  d.hideDone=!!d.hideDone;d.rules=d.rules||{};d.qf=d.qf||'all';d.theme=d.theme||'light';d.grad=!!d.grad;d.font=d.font||'';d.calMonth=d.calMonth||today().slice(0,7);d.gz=d.gz||'week';
   d.smart=d.smart||null;d.seen=!!d.seen;d.helpTab=d.helpTab||'guia';
   d.tasks.forEach(t=>{if(t.star===undefined)t.star=false;t.est=+t.est||0;t.spent=+t.spent||0;if(t.timerStart===undefined)t.timerStart=null;t.deps=t.deps||[]});
   d.members.forEach(m=>{m.cap=+m.cap||40;m.role=m.role||'admin';if(m.team===undefined)m.team=null});
@@ -1508,7 +1530,7 @@ const setHTML=(sel,h)=>{const e=$(sel);if(e&&e.__h!==h){e.__h=h;e.innerHTML=h}};
 function render(){
   if(S.projects.length>1&&S.projects.some(p=>p.virtual))S.projects=S.projects.filter(p=>!p.virtual);
   const P=proj();S.cur=P.id;
-  document.documentElement.dataset.theme=S.theme;
+  document.documentElement.dataset.theme=S.theme;applyLook();
   document.body.dataset.view=S.view;
   document.body.className=document.body.className.replace(/\br-\w+/g,'').trim()+' r-'+role();
   runRules();
@@ -2159,6 +2181,7 @@ document.addEventListener('click',e=>{
   if(g('#bBell')){openAlerts();return}
   if(g('#bTheme')){openMenu($('#bTheme'),themeItems());return}
   if(el=g('[data-gth]')){setTheme(el.dataset.gth);return}
+  if(el=g('[data-grad]')){setGrad(!S.grad);return}
   if(g('#addProj2')){$('#addProj').click();return}
   if(CLOUD&&g('#bUser')){e.stopImmediatePropagation();userMenu();return}
   if(g('#bData')){openDataHub();return}
@@ -2805,6 +2828,7 @@ function settings(){
       card('Acesso','',row('Perfil padrão para novos membros','Aplicado a quem for convidado sem perfil definido',`<select data-grole="1" ${adm?'':'disabled'}>${Object.keys(ROLES).filter(k=>k!=='admin'||role()==='admin').map(k=>`<option value="${k}" ${(S.defaultRole||'normal')===k?'selected':''}>${ROLES[k].n}</option>`).join('')}</select>`));
   }else if(tab==='opcoes'){
     b=card('Aparência','Escolha o tema do sistema. Fica salvo neste navegador.',themePicker())+
+      card('Degradê e fonte','Opções visuais que valem para qualquer tema. Ficam salvas neste navegador.',row('Degradê por nível','Tarefas e subtarefas ganham tons e barra lateral diferentes por nível',`<button type="button" class="${S.grad?'pri':''}" data-grad="1">${S.grad?'Ligado':'Desligado'}</button>`)+row('Fonte da letra','Troca a fonte de todo o sistema',`<select data-gfont="1">${FONTS.map(f=>`<option value="${f[0]}" ${S.font===f[0]?'selected':''} style="font-family:${f[2]||'inherit'}">${f[1]}</option>`).join('')}</select>`))+
       card('Dados e backup','Exporte suas atividades ou traga atividades de uma planilha.',`<div class="btns"><button class="pri" data-act3="hub">${ic('download',16)} Importar e exportar</button>`)+
       card('Ajuda','',`<div class="btns"><button data-act3="welcome">Rever guia de boas-vindas</button><button data-act3="keys">Atalhos de teclado</button></div>`)+
       card('Zona de risco','Ações que apagam dados.',`<div class="btns"><button data-act3="rmex" ${prj?'':'disabled'}>Remover atividades de exemplo</button><button data-act3="delproj" style="color:var(--red)" ${can('delProject')?'':'disabled'}>Excluir este projeto</button></div>`,'danger');
@@ -3006,6 +3030,7 @@ document.addEventListener('change',e=>{
   const tg=e.target,c=tg.dataset||{};
   if(c.gme!==undefined){S.me=tg.value;render();return}
   if(c.gtheme!==undefined){S.theme=tg.value;render();return}
+  if(c.gfont!==undefined){setFont(tg.value);return}
   if(c.gdelproj!==undefined){if(!isAdm()){deny('members');return}S.rules=S.rules||{};S.rules.lockDelProj=tg.value==='lock';save();render();toast(S.rules.lockDelProj?'🔒 Perfil Normal não exclui mais projetos':'✔ Perfil Normal pode excluir os projetos que criou');return}
   if(c.grole!==undefined){if(!can('members')){deny('members');return}S.defaultRole=tg.value;save();toast('Perfil padrão atualizado');return}
   if(c.teamrole){if(!can('members')){deny('members');return}const t=S.teams.find(x=>x.id===c.teamrole);t.role=tg.value;S.members.forEach(m=>{if(m.team===t.id)m.role=tg.value});render();return}
@@ -3030,7 +3055,7 @@ const SESSK='quire-sb-session',UIK='quire-ui';
 let sess=null,refreshing=null;
 const sessLoad=()=>{try{sess=JSON.parse(localStorage.getItem(SESSK))}catch(e){sess=null}};
 const sessSave=s=>{sess=s;try{s?localStorage.setItem(SESSK,JSON.stringify(s)):localStorage.removeItem(SESSK)}catch(e){}};
-const UIKEYS=['seenU','seenBase','pfav','pord','pgc','sgc','sg','theme','hideDone','qf','view','calMonth','gz','seen','helpTab','setTab','dash','smart','cur'];
+const UIKEYS=['grad','font','seenU','seenBase','pfav','pord','pgc','sgc','sg','theme','hideDone','qf','view','calMonth','gz','seen','helpTab','setTab','dash','smart','cur'];
 function saveUI(){try{const o={};UIKEYS.forEach(k=>o[k]=S[k]);localStorage.setItem(UIK,JSON.stringify(o))}catch(e){}}
 function loadUI(){try{const o=JSON.parse(localStorage.getItem(UIK))||{};UIKEYS.forEach(k=>{if(o[k]!==undefined)S[k]=o[k]})}catch(e){}}
 function trErr(m){
