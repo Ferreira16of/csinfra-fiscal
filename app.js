@@ -1545,7 +1545,7 @@ function render(){
 
 /* ----- lista em árvore (com modo plano para as visões inteligentes) ----- */
 /* ===== colunas da tabela: ordem e visibilidade (preferência só deste usuário/navegador) ===== */
-const COLDEFS=[['a','Resp.',60],['t','Etiquetas',128],['s','Status',96],['i','Início',84],['ih','Hora',46],['d','Esperada',84],['dh','Hora esp.',66],['dn','Concluída em',124],['at','Atraso',92],['u','Dur.',60],['ds','Descrição',240],['id','ID',62]];
+const COLDEFS=[['a','Resp.',60],['t','Etiquetas',190],['s','Status',96],['i','Início',84],['ih','Hora',46],['d','Esperada',84],['dh','Hora esp.',66],['dn','Concluída em',124],['at','Atraso',92],['u','Dur.',60],['ds','Descrição',240],['id','ID',62]];
 const COLNAME={a:'Responsável',t:'Etiquetas',s:'Status',i:'Início (data)',ih:'Início (hora)',d:'Data esperada (prazo)',dh:'Hora esperada',dn:'Concluída em (data e hora)',at:'Atraso (esperada × conclusão)',u:'Duração',ds:'Descrição',id:'ID'};
 const COLDEF_HIDE=['ds'];
 function colsKey(){return 'cs-cols-'+(S.me||'local')}

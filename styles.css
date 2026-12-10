@@ -1516,3 +1516,26 @@ body:has(#ov.on #modal[data-kind=task]) :is(.col-dn,.col-at){display:none!import
 
 /* v26 – recolher/expandir tudo */
 @container main (max-width:900px){.t3r #bFold .bl{display:none}}
+
+/* v27 – etiquetas com nome inteiro (expande ao passar o mouse) */
+.rt>.cell.col-t{flex-wrap:nowrap;justify-content:flex-start;position:relative}
+.rt>.cell.col-t .tg2,.rt>.cell.col-t .ac{flex:0 0 auto;max-width:none;white-space:nowrap}
+.row:is(:hover,.cur,.sel) .rt>.cell.col-t{overflow:visible;z-index:9}
+.row:is(:hover,.cur,.sel) .rt>.cell.col-t .tg2{background:color-mix(in srgb,var(--c) 18%,var(--bg2))!important;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.row:is(:hover,.cur,.sel) .rt>.cell.col-t .ac:not(.tg2){position:relative}
+
+/* v28 – degradê por nível: seção mais forte, cada subnível mais claro + faixa lateral que diminui */
+.row{--lvc:var(--ac)}
+[data-theme=cs] .row{--lvc:var(--cs-orange)}
+.row.root:not(.cur):not(.sel):not(:hover){--lv:color-mix(in srgb,var(--lvc) 14%,var(--row))}
+.row.sub[data-d="1"]:not(.cur):not(.sel):not(:hover){--lv:color-mix(in srgb,var(--lvc) 11%,var(--row2))}
+.row.sub[data-d="2"]:not(.cur):not(.sel):not(:hover){--lv:color-mix(in srgb,var(--lvc) 7.5%,var(--row2))}
+.row.sub[data-d="3"]:not(.cur):not(.sel):not(:hover){--lv:color-mix(in srgb,var(--lvc) 5%,var(--row2))}
+.row.sub:is([data-d="4"],[data-d="5"],[data-d="6"],[data-d="7"],[data-d="8"],[data-d="9"]):not(.cur):not(.sel):not(:hover){--lv:color-mix(in srgb,var(--lvc) 3%,var(--row2))}
+.row:is(.root,.sub):not(.cur):not(.sel):not(:hover){background:var(--lv)}
+@media(min-width:701px){.row:is(.root,.sub):not(.cur):not(.sel):not(:hover){--stk:var(--lv)}}
+.row.sub[data-d="1"]>:is(.grip,.gut){box-shadow:inset 3px 0 0 color-mix(in srgb,var(--lvc) 60%,transparent)}
+.row.sub[data-d="2"]>:is(.grip,.gut){box-shadow:inset 3px 0 0 color-mix(in srgb,var(--lvc) 40%,transparent)}
+.row.sub[data-d="3"]>:is(.grip,.gut){box-shadow:inset 3px 0 0 color-mix(in srgb,var(--lvc) 26%,transparent)}
+.row.sub:is([data-d="4"],[data-d="5"],[data-d="6"],[data-d="7"],[data-d="8"],[data-d="9"])>:is(.grip,.gut){box-shadow:inset 3px 0 0 color-mix(in srgb,var(--lvc) 16%,transparent)}
+.row.sub[data-d="1"]>.main .tt{font-weight:520}
