@@ -2181,7 +2181,7 @@ document.addEventListener('click',e=>{
   if(g('#bBell')){openAlerts();return}
   if(g('#bTheme')){openMenu($('#bTheme'),themeItems());return}
   if(el=g('[data-gth]')){setTheme(el.dataset.gth);return}
-  if(el=g('[data-grad]')){setGrad(!S.grad);return}
+  if(el=g('[data-tgrad]')){setGrad(!S.grad);return}
   if(g('#addProj2')){$('#addProj').click();return}
   if(CLOUD&&g('#bUser')){e.stopImmediatePropagation();userMenu();return}
   if(g('#bData')){openDataHub();return}
@@ -2828,7 +2828,7 @@ function settings(){
       card('Acesso','',row('Perfil padrão para novos membros','Aplicado a quem for convidado sem perfil definido',`<select data-grole="1" ${adm?'':'disabled'}>${Object.keys(ROLES).filter(k=>k!=='admin'||role()==='admin').map(k=>`<option value="${k}" ${(S.defaultRole||'normal')===k?'selected':''}>${ROLES[k].n}</option>`).join('')}</select>`));
   }else if(tab==='opcoes'){
     b=card('Aparência','Escolha o tema do sistema. Fica salvo neste navegador.',themePicker())+
-      card('Degradê e fonte','Opções visuais que valem para qualquer tema. Ficam salvas neste navegador.',row('Degradê por nível','Tarefas e subtarefas ganham tons e barra lateral diferentes por nível',`<button type="button" class="${S.grad?'pri':''}" data-grad="1">${S.grad?'Ligado':'Desligado'}</button>`)+row('Fonte da letra','Troca a fonte de todo o sistema',`<select data-gfont="1">${FONTS.map(f=>`<option value="${f[0]}" ${S.font===f[0]?'selected':''} style="font-family:${f[2]||'inherit'}">${f[1]}</option>`).join('')}</select>`))+
+      card('Degradê e fonte','Opções visuais que valem para qualquer tema. Ficam salvas neste navegador.',row('Degradê por nível','Tarefas e subtarefas ganham tons e barra lateral diferentes por nível',`<button type="button" class="${S.grad?'pri':''}" data-tgrad="1">${S.grad?'Ligado':'Desligado'}</button>`)+row('Fonte da letra','Troca a fonte de todo o sistema',`<select data-gfont="1">${FONTS.map(f=>`<option value="${f[0]}" ${S.font===f[0]?'selected':''} style="font-family:${f[2]||'inherit'}">${f[1]}</option>`).join('')}</select>`))+
       card('Dados e backup','Exporte suas atividades ou traga atividades de uma planilha.',`<div class="btns"><button class="pri" data-act3="hub">${ic('download',16)} Importar e exportar</button>`)+
       card('Ajuda','',`<div class="btns"><button data-act3="welcome">Rever guia de boas-vindas</button><button data-act3="keys">Atalhos de teclado</button></div>`)+
       card('Zona de risco','Ações que apagam dados.',`<div class="btns"><button data-act3="rmex" ${prj?'':'disabled'}>Remover atividades de exemplo</button><button data-act3="delproj" style="color:var(--red)" ${can('delProject')?'':'disabled'}>Excluir este projeto</button></div>`,'danger');
