@@ -1542,29 +1542,25 @@ body:has(#ov.on #modal[data-kind=task]) :is(.col-dn,.col-at){display:none!import
 :root[data-grad="1"] .row.sub:not(.par)>.main .tt{font-weight:450}
 :root[data-grad="1"] .row.sub[data-d="3"]>.main .tt,:root[data-grad="1"] .row.sub:is([data-d="4"],[data-d="5"],[data-d="6"],[data-d="7"],[data-d="8"],[data-d="9"])>.main .tt{opacity:.88}
 
-/* v31 – tema "Cinza escuro W": grafite em camadas, fonte do sistema, linhas verticais, linhas compactas */
-:root[data-theme=cinzaw]{--bg:#161617;--bg2:#212123;--row:#242426;--row2:#212123;--bd:#2f2f32;--tx:#e6e6e8;--mu:#8f8f95;--ac:#3b9cff;--ac2:#12324f;--acx:#06192b;--red:#ff5e78;--amb:#f2b46b;--ok:#2fd37a;--hov:#ffffff0a;--hov2:#ffffff14;--hdr:#1c1c1e;--inp:#18181a;--sel:#3b9cff22;--sh:0 1px 2px rgba(0,0,0,.5);--sh2:0 24px 60px -12px rgba(0,0,0,.75);--side:#161617;--ring:0 0 0 3px #3b9cff33;
-  --sans:-apple-system,"SF Pro Text",BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--serif:var(--sans)}
-:root[data-theme=cinzaw] body{font-feature-settings:normal;letter-spacing:0}
+/* v31/v33 – estilo "W" (Wrike) para todos os temas: fonte do sistema, linhas verticais, linhas compactas e planas */
+:root[data-theme=cinzaw]{--bg:#161617;--bg2:#212123;--row:#242426;--row2:#212123;--bd:#2f2f32;--tx:#e6e6e8;--mu:#8f8f95;--ac:#3b9cff;--ac2:#12324f;--acx:#06192b;--red:#ff5e78;--amb:#f2b46b;--ok:#2fd37a;--hov:#ffffff0a;--hov2:#ffffff14;--hdr:#1c1c1e;--inp:#18181a;--sel:#3b9cff22;--sh:0 1px 2px rgba(0,0,0,.5);--sh2:0 24px 60px -12px rgba(0,0,0,.75);--side:#161617;--ring:0 0 0 3px #3b9cff33;}
+
+:root{--sans:-apple-system,"SF Pro Text",BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--serif:var(--sans)}
+:root body{font-feature-settings:normal;letter-spacing:0}
 :root[data-theme=cinzaw] .pbar i,:root[data-theme=cinzaw] .bar i{background:linear-gradient(90deg,#5d5d63,#3b9cff)}
-:root[data-theme=cinzaw] h1,:root[data-theme=cinzaw] h2,:root[data-theme=cinzaw] h3{font-family:var(--sans)}
-:root[data-theme=cinzaw] .row{min-height:30px;border-bottom:1px solid #2b2b2e}
-:root[data-theme=cinzaw] .row.hdr{min-height:32px;background:#1c1c1e;color:#9a9a9f}
-:root[data-theme=cinzaw] .rt>.cell,:root[data-theme=cinzaw] .row.hdr .hc{border-left:1px solid #2b2b2e}
-:root[data-theme=cinzaw] .row.hdr>.main{border-right:1px solid #2b2b2e}
-:root[data-theme=cinzaw] .row>.main{border-right:1px solid #2b2b2e}
-:root[data-theme=cinzaw] .row:hover{--stk:#29292b}
-:root[data-theme=cinzaw] .rt{align-self:stretch;align-items:stretch}
-:root[data-theme=cinzaw] .rt>.cell,:root[data-theme=cinzaw] .row.hdr .hc{border-radius:0;align-self:stretch;min-height:0;align-items:center;border-left:1px solid #323235;margin:0}
-:root[data-theme=cinzaw] .row>.main{border-right:1px solid #323235}
-:root[data-theme=cinzaw] .row.hdr .hc{display:flex;align-items:center;padding-top:0;padding-bottom:0;line-height:1}
-:root[data-theme=cinzaw] .row.hdr .hc{padding-top:7px}
-/* v32 – Cinza escuro W: sem degradê por nível (como no Wrike), linhas planas */
-:root[data-theme=cinzaw]:not([data-grad="1"]) .row:is(.root,.sub,.par):not(.hdr){--lv:var(--row2)!important;--stk:var(--row2)!important;background:var(--row2)!important;border-top:0;box-shadow:none!important}
-:root[data-theme=cinzaw]:not([data-grad="1"]) .row:is(.root,.sub,.par):not(.hdr):hover{--stk:#29292b!important;background:#29292b!important}
-:root[data-theme=cinzaw]:not([data-grad="1"]) .row:is(.root,.sub,.par).cur{--stk:#26323f!important;background:#26323f!important}
-:root[data-theme=cinzaw]:not([data-grad="1"]) .row:is(.root,.sub,.par).sel{--stk:#243a52!important;background:#243a52!important}
-:root[data-theme=cinzaw]:not([data-grad="1"]) .row.sub>:is(.grip,.gut),:root[data-theme=cinzaw]:not([data-grad="1"]) .row.root>:is(.grip,.gut){box-shadow:none!important}
-:root[data-theme=cinzaw]:not([data-grad="1"]) .row.root>.main .tt,:root[data-theme=cinzaw]:not([data-grad="1"]) .row.sub.par>.main .tt{font-weight:600;letter-spacing:0}
-:root[data-theme=cinzaw]:not([data-grad="1"]) .row.sub>.main .tt{opacity:1}
-:root[data-theme=cinzaw] .tg2,:root[data-theme=cinzaw] .cell .ac,:root[data-theme=cinzaw] .col-s *{border-radius:5px}
+:root h1,:root h2,:root h3{font-family:var(--sans)}
+:root .row{min-height:30px;border-bottom:1px solid var(--bd)}
+:root .row.hdr{min-height:32px;background:var(--hdr);color:var(--mu)}
+:root .rt{align-self:stretch;align-items:stretch}
+:root .rt>.cell,:root .row.hdr .hc{border-radius:0;align-self:stretch;min-height:0;align-items:center;border-left:1px solid var(--bd);margin:0}
+:root .row>.main{border-right:1px solid var(--bd)}
+:root .row.hdr .hc{display:flex;align-items:center;padding-top:7px;padding-bottom:0;line-height:1}
+:root .tg2,:root .cell .ac,:root .col-s *{border-radius:5px}
+/* linhas planas (sem degradê) */
+:root:not([data-grad="1"]) .row:is(.root,.sub,.par):not(.hdr){--lv:var(--row2)!important;--stk:var(--row2)!important;background:var(--row2)!important;border-top:0;box-shadow:none!important}
+:root:not([data-grad="1"]) .row:is(.root,.sub,.par):not(.hdr):hover{--stk:color-mix(in srgb,var(--tx) 6%,var(--row2))!important;background:color-mix(in srgb,var(--tx) 6%,var(--row2))!important}
+:root:not([data-grad="1"]) .row:is(.root,.sub,.par).cur{--stk:color-mix(in srgb,var(--ac) 11%,var(--row2))!important;background:color-mix(in srgb,var(--ac) 11%,var(--row2))!important}
+:root:not([data-grad="1"]) .row:is(.root,.sub,.par).sel{--stk:color-mix(in srgb,var(--ac) 20%,var(--row2))!important;background:color-mix(in srgb,var(--ac) 20%,var(--row2))!important}
+:root:not([data-grad="1"]) .row:is(.root,.sub)>:is(.grip,.gut){box-shadow:none!important}
+:root:not([data-grad="1"]) .row.root>.main .tt,:root:not([data-grad="1"]) .row.sub.par>.main .tt{font-weight:600;letter-spacing:0}
+:root:not([data-grad="1"]) .row.sub>.main .tt{opacity:1}
