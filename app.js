@@ -1316,7 +1316,7 @@ const plus=(s,n)=>{const d=dparse(s);d.setDate(d.getDate()+n);return ymd(d)};
 const num=v=>parseFloat(String(v).replace(',','.'))||0;
 const fmtDur=ms=>{const m=Math.floor(ms/60000);return Math.floor(m/60)+'h'+pad(m%60)};
 function defaults(d){
-  d.hideDone=!!d.hideDone;d.rules=d.rules||{};d.qf=d.qf||'all';d.theme=d.theme||'light';d.grad=!!d.grad;d.font=d.font||'';d.calMonth=d.calMonth||today().slice(0,7);d.gz=d.gz||'week';
+  d.hideDone=!!d.hideDone;d.rules=d.rules||{};d.qf=d.qf||'all';d.theme=d.theme||'light';d.grad=!!d.grad;d.sort=d.sort||null;d.font=d.font||'';d.calMonth=d.calMonth||today().slice(0,7);d.gz=d.gz||'week';
   d.smart=d.smart||null;d.seen=!!d.seen;d.helpTab=d.helpTab||'guia';
   d.tasks.forEach(t=>{if(t.star===undefined)t.star=false;t.est=+t.est||0;t.spent=+t.spent||0;if(t.timerStart===undefined)t.timerStart=null;t.deps=t.deps||[]});
   d.members.forEach(m=>{m.cap=+m.cap||40;m.role=m.role||'admin';if(m.team===undefined)m.team=null});
@@ -1635,10 +1635,45 @@ document.addEventListener('drop',e=>{
   const from=colDrag,to=h.dataset.col;colDrag=null;if(from===to)return;
   const o=S.cols.order;o.splice(o.indexOf(from),1);o.splice(o.indexOf(to),0,from);colsSave();render();
 },true);
+/* ----- classificação por coluna ----- */
+const SORTLAB={main:'Atividade',a:'Resp.',t:'Etiquetas',s:'Status',i:'Início',ih:'Hora',d:'Esperada',dh:'Hora esp.',dn:'Concluída em',at:'Atraso',u:'Dur.',ds:'Descrição',id:'ID'};
+function sortVal(t,k){
+  const sp=tspan(t),ST={todo:1,doing:2,review:3,blocked:4,done:5};
+  switch(k){
+    case 'main':return (t.title||'').toLowerCase();
+    case 'a':return (t.assignees||[]).map(id=>{const m=S.members.find(x=>x.id===id);return m?(m.name||m.email||''):''}).filter(Boolean).sort()[0]||'';
+    case 't':return (t.tags||[]).map(id=>{const g=S.tags.find(x=>x.id===id);return g?g.name:''}).filter(Boolean).sort()[0]||'';
+    case 's':return ST[t.status]||0;
+    case 'i':return sp?sp[0]:'';
+    case 'ih':return t.startTime||'';
+    case 'd':return sp?sp[1]:(t.due||'');
+    case 'dh':return t.dueTime||'';
+    case 'dn':return t.status==='done'&&t.doneAt?+t.doneAt:0;
+    case 'at':{if(!t.due)return 0;const fin=t.status==='done'&&t.doneAt?+t.doneAt:Date.now(),exp=new Date(t.due+'T'+(t.dueTime||'23:59')+':00').getTime();return isNaN(exp)?0:fin-exp}
+    case 'u':{if(!sp)return 0;return diffDays(sp[0],sp[1])}
+    case 'ds':return (t.desc||'').toLowerCase();
+    case 'id':return String(t.id||'');
+  }
+  return '';
+}
+function sortList(arr){
+  const s=S.sort;if(!s||!s.k||arr.length<2)return arr;
+  const emp=v=>v===''||v===0||v==null;
+  return arr.map((t,i)=>[t,i,sortVal(t,s.k)]).sort((x,y)=>{const ex=emp(x[2]),ey=emp(y[2]);if(ex!==ey)return ex?1:-1;if(ex)return x[1]-y[1];const c=typeof x[2]==='number'?x[2]-y[2]:String(x[2]).localeCompare(String(y[2]),'pt-BR',{numeric:true});return (c*s.dir)||x[1]-y[1]}).map(x=>x[0]);
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('.rz'))return;
+  const h=e.target.closest('.row.hdr .hc');if(!h)return;
+  const k=h.dataset.col||'main';
+  if(S.sort&&S.sort.k===k){if(S.sort.dir===1)S.sort={k,dir:-1};else S.sort=null}else S.sort={k,dir:1};
+  save();render();
+  toast(S.sort?`Classificado por ${SORTLAB[k]}: ${S.sort.dir>0?'crescente (↑)':'decrescente (↓)'}`:'Ordem manual restaurada');
+});
+const sortArrow=k=>S.sort&&S.sort.k===k?`<b class="so">${S.sort.dir>0?'▲':'▼'}</b>`:'';
 function listHeader(n){
   return `<div class="row hdr"><span class="grip" style="visibility:hidden"></span><span class="gut"></span>
-   <div class="main"><span class="hc" style="padding-left:24px;text-align:left">Atividade <span style="font-weight:400;text-transform:none;letter-spacing:0">· ${n} item(ns)</span></span><i class="rz rzm" data-rz="tt" title="Arraste para mudar a largura · duplo clique: automático"></i></div>
-   <div class="rt">${COLDEFS.map(c=>`<span class="hc col-${c[0]}" data-col="${c[0]}" draggable="true" title="Arraste para mudar a posição · ${c[1]}">${c[1]}<i class="rz" data-rz="${c[0]}" title="Arraste para mudar a largura · duplo clique: padrão"></i></span>`).join('')}</div></div>`;
+   <div class="main"><span class="hc ${S.sort&&S.sort.k==='main'?'sorted':''}" data-sortable="1" title="Clique para classificar" style="padding-left:24px;text-align:left">Atividade ${sortArrow('main')}<span style="font-weight:400;text-transform:none;letter-spacing:0">· ${n} item(ns)</span></span><i class="rz rzm" data-rz="tt" title="Arraste para mudar a largura · duplo clique: automático"></i></div>
+   <div class="rt">${COLDEFS.map(c=>`<span class="hc col-${c[0]} ${S.sort&&S.sort.k===c[0]?'sorted':''}" data-col="${c[0]}" draggable="true" title="Clique para classificar · arraste para mudar a posição · ${c[1]}">${c[1]}${sortArrow(c[0])}<i class="rz" data-rz="${c[0]}" title="Arraste para mudar a largura · duplo clique: padrão"></i></span>`).join('')}</div></div>`;
 }
 const fmtFull=d=>d?d.split('-').reverse().join('/'):'';
 /* ===== Concluída em / Atraso (prazo esperado × conclusão real) ===== */
@@ -1678,7 +1713,7 @@ function dateCols(t){
 }
 function rowHTML(t,depth,flat){
   const ks=flat?[]:kidsOf(t.id),pr=flat?null:prog(t),done=t.status==='done',f=filtering();
-  const shown=(f||S.hideDone)?ks.filter(matchTree):ks;
+  const shown=sortList((f||S.hideDone)?ks.filter(matchTree):ks);
   const open=f||t.open!==false;
   const dt=dateTxt(t),ds=dateCols(t),dn=doneCols(t),blocked=!done&&depsBlocked(t);
   const rootish=!flat&&(depth===0||t.sec);
@@ -1719,7 +1754,7 @@ function rowHTML(t,depth,flat){
 function list(){
   if(zoom&&!byId(zoom))zoom=null;
   const roots=zoom?[byId(zoom)]:ptasks().filter(t=>!t.parent);
-  const vis=(filtering()||S.hideDone)?roots.filter(matchTree):roots;
+  const vis=sortList((filtering()||S.hideDone)?roots.filter(matchTree):roots);
   let h=zoom?zoomBar():'';
   h+=`<div class="outline">`+listHeader(ptasks().length);
   const emptyMsg=noProj()?`<div class="empty"><b>Nenhum projeto liberado para você</b>Peça a um administrador para incluir você em um projeto.<br>Assim que ele liberar, o projeto aparece aqui sozinho.</div>`:(!can('add')&&!ptasks().length)?`<div class="empty"><b>Nenhuma atividade neste projeto ainda</b>Seu perfil é somente leitura/comentário.</div>`:!ptasks().length?`<div class="empty"><b>Projeto vazio — vamos começar?</b>Digite na barra acima, por exemplo:<br><span class="ex" data-qaex="Enviar SPED amanhã 14h @${exName()} #fiscal !alta">Enviar SPED amanhã 14h @${exName()} #fiscal !alta</span><span class="ex" data-qaex="Revisar backups toda segunda">Revisar backups toda segunda</span><br>ou crie um projeto pronto com <b style="display:inline">+ Projetos → modelos</b>.</div>`:`<div class="empty"><b>Nenhuma atividade encontrada</b>Ajuste a busca ou os filtros rápidos acima.</div>`;
@@ -3055,7 +3090,7 @@ const SESSK='quire-sb-session',UIK='quire-ui';
 let sess=null,refreshing=null;
 const sessLoad=()=>{try{sess=JSON.parse(localStorage.getItem(SESSK))}catch(e){sess=null}};
 const sessSave=s=>{sess=s;try{s?localStorage.setItem(SESSK,JSON.stringify(s)):localStorage.removeItem(SESSK)}catch(e){}};
-const UIKEYS=['grad','font','seenU','seenBase','pfav','pord','pgc','sgc','sg','theme','hideDone','qf','view','calMonth','gz','seen','helpTab','setTab','dash','smart','cur'];
+const UIKEYS=['sort','grad','font','seenU','seenBase','pfav','pord','pgc','sgc','sg','theme','hideDone','qf','view','calMonth','gz','seen','helpTab','setTab','dash','smart','cur'];
 function saveUI(){try{const o={};UIKEYS.forEach(k=>o[k]=S[k]);localStorage.setItem(UIK,JSON.stringify(o))}catch(e){}}
 function loadUI(){try{const o=JSON.parse(localStorage.getItem(UIK))||{};UIKEYS.forEach(k=>{if(o[k]!==undefined)S[k]=o[k]})}catch(e){}}
 function trErr(m){
