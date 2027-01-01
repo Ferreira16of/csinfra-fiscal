@@ -1573,5 +1573,5 @@ body:has(#ov.on #modal[data-kind=task]) :is(.col-dn,.col-at){display:none!import
 :root .row.hdr .hc .so{margin-left:6px;font-size:10px;color:var(--ac);font-weight:700;letter-spacing:0}
 :root .row.hdr .hc.sorted{color:var(--tx);background:color-mix(in srgb,var(--ac) 12%,transparent);box-shadow:inset 0 -2px 0 var(--ac)}
 /* v38 – coluna Descrição: texto sempre alinhado ao início (esquerda), sem cortar o começo */
-:root .row .rt>.cell.col-ds{justify-content:flex-start!important;text-align:left!important;display:block!important;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:10px;padding-right:10px}
+:root .row .rt>.cell.col-ds{justify-content:flex-start!important;text-align:left!important;display:block;line-height:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:10px;padding-right:10px}
 :root .row.hdr .hc.col-ds{justify-content:flex-start!important;text-align:left!important}

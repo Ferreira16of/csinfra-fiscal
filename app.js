@@ -806,7 +806,17 @@ function markSel(scroll){
   document.querySelectorAll('#view [data-row],#view .card').forEach(el=>{const id=el.dataset.row||el.dataset.t;el.classList.toggle('sel',sel.has(id));el.classList.toggle('cur',id===cur)});
   document.querySelectorAll('#view .cellsel').forEach(x=>x.classList.remove('cellsel'));
   if(ccol&&cur&&(S.view==='list'||S.view==='smart')){const row=document.querySelector(`#view [data-row="${cur}"]`);const c=row&&CELLS.find(c=>c[0]===ccol);const el=c&&row.querySelector(c[1]);if(el&&el.getClientRects().length)el.classList.add('cellsel');else if(row&&ccol!=='tt'){ccol=null}}
-  if(scroll&&cur){const el=document.querySelector(`#view [data-row="${cur}"],#view .card[data-t="${cur}"]`);if(el)el.scrollIntoView({block:'nearest'})}
+  if(scroll&&cur){const el=document.querySelector(`#view [data-row="${cur}"],#view .card[data-t="${cur}"]`);if(el){
+    const v=$('#view'),x=v.scrollLeft,tab=!!el.dataset.row;el.scrollIntoView({block:'nearest'});
+    if(tab){v.scrollLeft=x;cellIntoView(el)}}}
+}
+/* na lista a seta só rola na vertical; de lado, apenas o necessário para a coluna marcada aparecer inteira (sem ficar atrás da coluna Atividade, que é fixa) */
+function cellIntoView(row){
+  const c=row.querySelector('.cellsel');if(!c||!c.closest('.rt'))return;
+  const v=$('#view'),m=row.querySelector('.main'),r=c.getBoundingClientRect(),vr=v.getBoundingClientRect();
+  const L=getComputedStyle(m).position==='sticky'?m.getBoundingClientRect().right:vr.left,R=vr.left+v.clientWidth;
+  if(r.left<L)v.scrollLeft-=Math.ceil(L-r.left);
+  else if(r.right>R)v.scrollLeft+=Math.ceil(Math.min(r.right-R,r.left-L));
 }
 function setCur(id,extend){
   if(!id)return;const ids=navIds();
